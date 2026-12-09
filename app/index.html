@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Area soci · Humanitarno Zdruzenie Labunishta Italia</title>
+  <meta name="claude:search" content="Anteprima dell app soci di un associazione: accesso con link via email, richiesta di adesione, tessera digitale verde e oro con codice QR, griglia delle quote mensili e pannello organizzatori. Bilingue macedone e italiano, con dati finti.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#073f2b">
+  <link rel="icon" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HZ Членови">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prata&family=Inter:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/app.css?v=4">
+</head>
+<body>
+  <div class="intro" id="intro" aria-hidden="true" hidden>
+    <div class="introIn">
+      <div class="introLogo"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="1"/></svg><img src="img/logo-badge.webp" alt=""></div>
+      <div class="introName">Humanitarno Zdruzenie<br>Labunishta Italia</div>
+      <div class="introMotto">Вера • Солидарност • Заедница<br>Fede • Solidarietà • Comunità</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var seen = false; try { seen = sessionStorage.getItem('hzAppIntro') === '1'; sessionStorage.setItem('hzAppIntro', '1'); } catch (e) {}
+      if (seen) return;
+      var el = document.getElementById('intro'), root = document.documentElement;
+      el.hidden = false; root.classList.add('introOn');
+      var done = false, close = function () {
+        if (done) return; done = true; el.classList.add('open'); root.classList.remove('introOn');
+        setTimeout(function () { el.remove(); }, 1100);
+      };
+      el.addEventListener('click', close);
+      setTimeout(close, matchMedia('(prefers-reduced-motion: reduce)').matches ? 600 : 2300);
+    })();
+  </script>
+  <div id="app" aria-live="polite"></div>
+  <noscript>Овој дел од сајтот бара JavaScript. · Questa parte del sito richiede JavaScript.</noscript>
+  <script src="config.js?v=1"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="js/app.js?v=4"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/[?&]demo\b/.test(location.search)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
