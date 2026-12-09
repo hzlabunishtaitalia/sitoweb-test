@@ -31,7 +31,10 @@ export class SupabaseApi {
     unwrap(await this.sb.auth.verifyOtp({ email, token, type: 'email' }));
   }
   async signOut() { await this.sb.auth.signOut(); }
-  async myMembership() { return unwrap(await this.sb.rpc('link_my_membership')); }
+  async myMembership() {
+    const m = unwrap(await this.sb.rpc('link_my_membership'));
+    return m && m.id ? m : null; // senza scheda la funzione può restituire una riga vuota
+  }
   async isAdmin() { return unwrap(await this.sb.rpc('is_admin')) === true; }
   async submitRequest(f) {
     unwrap(await this.sb.from('members').insert({

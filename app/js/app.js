@@ -177,8 +177,10 @@ function viewPrivacyNeeded(user, admin, m) {
   document.getElementById('pForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!e.target.privacy.checked) return;
-    await api.updateMine(m.id, { privacy_accepted_at: new Date().toISOString(), comms_consent: e.target.comms_consent.checked });
-    route();
+    try {
+      await api.updateMine(m.id, { privacy_accepted_at: new Date().toISOString(), comms_consent: e.target.comms_consent.checked });
+      route();
+    } catch (x) { e.target.insertAdjacentHTML('beforeend', errorBox(x)); }
   });
 }
 
