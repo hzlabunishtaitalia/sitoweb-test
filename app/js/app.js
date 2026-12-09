@@ -46,10 +46,17 @@ const loading = () => frame(`<p class="muted center">${esc(t('loading'))}</p>`);
 const errorBox = (e) => { console.error(e); return `<p class="msg err" role="alert">${esc(t('error'))}</p>`; };
 
 // ---------- viste socio ----------
+let lastEmail = '';
 function viewLogin(sent) {
   frame(panel(t('login.title'), sent ? `
       <p class="msg ok" role="status">${esc(t('login.sent'))}</p>
-      ${api.demo ? `<button class="btn" type="button" data-demo-role="new">${esc(t('demo.openLink'))}</button>` : ''}` : `
+      <form id="codeForm" class="form" novalidate>
+        <label>${esc(t('login.code'))}<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required class="codeInput"></label>
+        <p class="msg err" hidden data-err></p>
+        <button class="btn" type="submit">${esc(t('login.enter'))}</button>
+      </form>
+      ${api.demo ? `<button class="btn ghostDark" type="button" data-demo-role="new">${esc(t('demo.openLink'))}</button>` : ''}
+      <p class="muted small"><a href="#/" data-restart>${esc(t('login.other'))}</a></p>` : `
       <p class="lead">${esc(t('login.text'))}</p>
       <form id="loginForm" class="form" novalidate>
         <label>${esc(t('login.email'))}<input type="email" name="email" autocomplete="email" required inputmode="email"></label>
@@ -62,8 +69,18 @@ function viewLogin(sent) {
     const err = e.target.querySelector('[data-err]');
     if (!isEmail(email)) { err.textContent = t('login.badEmail'); err.hidden = false; return; }
     e.target.querySelector('button').disabled = true;
-    try { await api.sendLink(email); viewLogin(true); } catch (x) { err.innerHTML = errorBox(x); err.hidden = false; e.target.querySelector('button').disabled = false; }
+    try { await api.sendLink(email); lastEmail = email.trim(); viewLogin(true); } catch (x) { err.innerHTML = errorBox(x); err.hidden = false; e.target.querySelector('button').disabled = false; }
   });
+  document.getElementById('codeForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = e.target.code.value.replace(/\D/g, '');
+    const err = e.target.querySelector('[data-err]');
+    if (code.length < 6) { err.textContent = t('login.badCode'); err.hidden = false; return; }
+    e.target.querySelector('button').disabled = true;
+    try { await api.verifyCode(lastEmail, code); route(); }
+    catch (x) { console.warn(x); err.textContent = t('login.badCode'); err.hidden = false; e.target.querySelector('button').disabled = false; }
+  });
+  app.querySelector('[data-restart]')?.addEventListener('click', (e) => { e.preventDefault(); if (api.demo) api.setRole('guest'); viewLogin(false); });
 }
 
 function viewJoin(user, admin) {

@@ -1,7 +1,7 @@
 // Service worker minimo: rende l'app installabile e apre la grafica anche senza rete.
 // I dati (soci, quote) arrivano sempre freschi da Supabase e NON vengono salvati qui.
 // Aumentare VERSION a ogni modifica dei file.
-const VERSION = 'hz-app-v5';
+const VERSION = 'hz-app-v6';
 const SHELL = ['./', 'index.html', 'config.js', 'css/app.css', 'js/app.js', 'js/api.js', 'js/i18n.js', 'js/util.js',
   'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/jsqr.js', 'img/logo-badge.webp', 'img/it.svg', 'img/mk.svg', 'img/icon-192.png', 'privacy.html'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL))); self.skipWaiting(); });

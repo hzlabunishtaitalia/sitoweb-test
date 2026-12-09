@@ -27,6 +27,9 @@ export class SupabaseApi {
     const redirect = location.origin + location.pathname;
     unwrap(await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirect } }));
   }
+  async verifyCode(email, token) {
+    unwrap(await this.sb.auth.verifyOtp({ email, token, type: 'email' }));
+  }
   async signOut() { await this.sb.auth.signOut(); }
   async myMembership() { return unwrap(await this.sb.rpc('link_my_membership')); }
   async isAdmin() { return unwrap(await this.sb.rpc('is_admin')) === true; }
@@ -125,6 +128,7 @@ export class DemoApi {
   async session() { return this.user; }
   onAuth(cb) { this.listeners.push(cb); }
   async sendLink() { this.s.role = 'linkSent'; this.save(); }
+  async verifyCode() { this.setRole('new'); }
   async signOut() { this.setRole('guest'); }
   async myMembership() { return this.s.members.find((m) => m.user_id === this.user?.userId) || null; }
   async isAdmin() { return this.s.role === 'admin'; }
