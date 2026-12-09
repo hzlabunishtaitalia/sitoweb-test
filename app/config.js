@@ -1,8 +1,9 @@
-// Impostazioni del progetto Supabase.
-// Se restano vuote, l'app parte in modalità ANTEPRIMA con dati finti.
-// La "anon key" è pubblica per natura: la protezione dei dati sta nelle regole del database.
+// Impostazioni del progetto Supabase DI PROVA (hz-app-test, Francoforte).
+// Branch `test` = database di prova. Sul branch `main` andrà il progetto ufficiale.
+// La chiave "publishable" è pubblica per natura: la protezione dei dati sta nelle regole del database.
+// Aggiungendo ?demo all'indirizzo si apre l'anteprima con dati finti.
 window.HZ_CONFIG = {
-  supabaseUrl: '',      // es. 'https://xxxxxxxx.supabase.co'
-  supabaseAnonKey: '',  // Project Settings → API → anon public
-  siteUrl: 'https://hzlabunishta.it/',
+  supabaseUrl: 'https://dxvcstlirfsonbigoooz.supabase.co',
+  supabaseAnonKey: 'sb_publishable_UAugikcV1K3HgDHx0Q1yMA_r-IHXXJu',
+  siteUrl: 'https://hzlabunishtaitalia.github.io/sitoweb-test/',
 };
