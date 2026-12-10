@@ -16,6 +16,7 @@ const state = { adminTab: 'requests', search: '', feeYear: YEAR, flash: '' };
 const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
   admin: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  key: svg('<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>'),
   out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
 };
 function frame(body, { user, admin } = {}) {
@@ -33,6 +34,7 @@ function frame(body, { user, admin } = {}) {
         <span><strong>Humanitarno Zdruzenie<br>Labunishta Italia</strong><small>${esc(t('brandSub'))}</small></span></a>
       <nav class="topNav">
         ${admin ? `<a href="#/admin" class="pill" aria-label="${esc(t('admin.title'))}">${ICON.admin}<span class="lbl">${esc(t('admin.title'))}</span></a>` : ''}
+        ${user ? `<a href="#/password" class="pill" aria-label="${esc(t('pw.menu'))}" title="${esc(t('pw.menu'))}">${ICON.key}</a>` : ''}
         ${user ? `<button type="button" class="pill" data-logout aria-label="${esc(t('logout'))}">${ICON.out}<span class="lbl">${esc(t('logout'))}</span></button>` : `<a class="pill" href="${esc(SITE)}">${esc(t('backToSite'))}</a>`}
         <button type="button" class="lang" data-lang="${other}" aria-label="${other === 'it' ? 'Italiano' : 'Македонски'}">
           <img src="img/${other}.svg" alt="" width="26" height="26"></button>
@@ -47,8 +49,9 @@ const errorBox = (e) => { console.error(e); return `<p class="msg err" role="ale
 
 // ---------- viste socio ----------
 let lastEmail = '';
-function viewLogin(sent) {
-  frame(panel(t('login.title'), sent ? `
+// mode: 'password' (email + password), 'link' (chiede il link/codice), 'sent' (link inviato)
+function viewLogin(mode = 'password') {
+  const sentBox = `
       <p class="msg ok" role="status">${esc(t('login.sent'))}</p>
       <form id="codeForm" class="form" novalidate>
         <label>${esc(t('login.code'))}<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required class="codeInput"></label>
@@ -56,31 +59,80 @@ function viewLogin(sent) {
         <button class="btn" type="submit">${esc(t('login.enter'))}</button>
       </form>
       ${api.demo ? `<button class="btn ghostDark" type="button" data-demo-role="new">${esc(t('demo.openLink'))}</button>` : ''}
-      <p class="muted small"><a href="#/" data-restart>${esc(t('login.other'))}</a></p>` : `
+      <p class="muted small"><a href="#/" data-mode="link">${esc(t('login.other'))}</a></p>`;
+  const linkBox = `
       <p class="lead">${esc(t('login.text'))}</p>
-      <form id="loginForm" class="form" novalidate>
-        <label>${esc(t('login.email'))}<input type="email" name="email" autocomplete="email" required inputmode="email"></label>
+      <form id="linkForm" class="form" novalidate>
+        <label>${esc(t('login.email'))}<input type="email" name="email" autocomplete="email" required inputmode="email" value="${esc(lastEmail)}"></label>
         <p class="msg err" hidden data-err></p>
         <button class="btn" type="submit">${esc(t('login.send'))}</button>
-      </form>`, 'narrow'));
-  document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+      </form>
+      <p class="muted small"><a href="#/" data-mode="password">${esc(t('login.withPw'))}</a></p>`;
+  const pwBox = `
+      <form id="pwLoginForm" class="form" novalidate>
+        <label>${esc(t('login.email'))}<input type="email" name="email" autocomplete="username" required inputmode="email" value="${esc(lastEmail)}"></label>
+        <label>${esc(t('login.password'))}<input type="password" name="password" autocomplete="current-password" required></label>
+        <p class="msg err" hidden data-err></p>
+        <button class="btn" type="submit">${esc(t('login.enter'))}</button>
+      </form>
+      <p class="loginAlt"><strong>${esc(t('login.firstTime'))}</strong><br>
+        <a href="#/" data-mode="link">${esc(t('login.useLink'))}</a></p>`;
+  frame(panel(t('login.title'), mode === 'sent' ? sentBox : mode === 'link' ? linkBox : pwBox, 'narrow'));
+  const failBtn = (form, msg) => { const err = form.querySelector('[data-err]'); err.textContent = msg; err.hidden = false; form.querySelector('button').disabled = false; };
+  document.getElementById('pwLoginForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = e.target.email.value;
-    const err = e.target.querySelector('[data-err]');
-    if (!isEmail(email)) { err.textContent = t('login.badEmail'); err.hidden = false; return; }
-    e.target.querySelector('button').disabled = true;
-    try { await api.sendLink(email); lastEmail = email.trim(); viewLogin(true); } catch (x) { err.innerHTML = errorBox(x); err.hidden = false; e.target.querySelector('button').disabled = false; }
+    const f = e.target; const email = f.email.value.trim();
+    if (!isEmail(email)) return failBtn(f, t('login.badEmail'));
+    if (!f.password.value) return failBtn(f, t('login.badPw'));
+    f.querySelector('button').disabled = true; lastEmail = email;
+    try { await api.signInPassword(email, f.password.value); route(); }
+    catch (x) { console.warn(x); failBtn(f, t('login.badPw')); }
+  });
+  document.getElementById('linkForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target; const email = f.email.value.trim();
+    if (!isEmail(email)) return failBtn(f, t('login.badEmail'));
+    f.querySelector('button').disabled = true;
+    try { await api.sendLink(email); lastEmail = email; viewLogin('sent'); } catch (x) { console.warn(x); failBtn(f, t('error')); }
   });
   document.getElementById('codeForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const code = e.target.code.value.replace(/\D/g, '');
-    const err = e.target.querySelector('[data-err]');
-    if (code.length < 6) { err.textContent = t('login.badCode'); err.hidden = false; return; }
-    e.target.querySelector('button').disabled = true;
+    const f = e.target; const code = f.code.value.replace(/\D/g, '');
+    if (code.length < 6) return failBtn(f, t('login.badCode'));
+    f.querySelector('button').disabled = true;
     try { await api.verifyCode(lastEmail, code); route(); }
-    catch (x) { console.warn(x); err.textContent = t('login.badCode'); err.hidden = false; e.target.querySelector('button').disabled = false; }
+    catch (x) { console.warn(x); failBtn(f, t('login.badCode')); }
   });
-  app.querySelector('[data-restart]')?.addEventListener('click', (e) => { e.preventDefault(); if (api.demo) api.setRole('guest'); viewLogin(false); });
+  app.querySelectorAll('[data-mode]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault(); if (api.demo) api.setRole('guest'); viewLogin(a.dataset.mode);
+  }));
+}
+
+// Crea o cambia la password. first = proposta subito dopo il primo accesso con il link.
+function viewPassword(user, admin, first) {
+  frame(panel(t(first ? 'pw.firstTitle' : 'pw.title'), `
+    <p class="lead">${esc(t(first ? 'pw.firstText' : 'pw.text'))}</p>
+    <form id="pwForm" class="form" novalidate>
+      <input type="email" name="username" autocomplete="username" value="${esc(user.email)}" hidden>
+      <label>${esc(t('pw.new'))}<input type="password" name="pw" autocomplete="new-password" minlength="8" required></label>
+      <label>${esc(t('pw.repeat'))}<input type="password" name="pw2" autocomplete="new-password" minlength="8" required></label>
+      <p class="muted small">${esc(t('pw.rule'))}</p>
+      <p class="msg err" hidden data-err></p>
+      <button class="btn" type="submit">${esc(t('pw.save'))}</button>
+      ${first ? `<button class="btn ghostDark" type="button" data-later>${esc(t('pw.later'))}</button>` : `<a class="btn ghostDark" href="#/">${esc(t('back'))}</a>`}
+    </form>`, 'narrow'), { user, admin });
+  const f = document.getElementById('pwForm');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = f.querySelector('[data-err]');
+    const show = (m) => { err.textContent = m; err.hidden = false; f.querySelector('button').disabled = false; };
+    if (f.pw.value.length < 8) return show(t('pw.short'));
+    if (f.pw.value !== f.pw2.value) return show(t('pw.mismatch'));
+    f.querySelector('button').disabled = true;
+    try { await api.setPassword(f.pw.value); state.flash = t('pw.done'); location.hash = '#/'; route(); }
+    catch (x) { console.warn(x); show(/weak|pwned|leaked/i.test(x?.message || '') ? t('pw.weak') : t('error')); }
+  });
+  f.querySelector('[data-later]')?.addEventListener('click', () => { sessionStorage.setItem('hzPwLater', '1'); route(); });
 }
 
 function viewJoin(user, admin) {
@@ -422,9 +474,11 @@ async function route() {
   try {
     const user = await api.session();
     const hash = location.hash.replace(/^#\/?/, '');
-    if (!user) return viewLogin(api.demo && api.s.role === 'linkSent');
+    if (!user) return viewLogin(api.demo && api.s.role === 'linkSent' ? 'sent' : 'password');
     const admin = await api.isAdmin();
     const [page, a, b] = hash.split('/');
+    if (page === 'password') return viewPassword(user, admin, false);
+    if (!user.hasPassword && !sessionStorage.getItem('hzPwLater') && page !== 'verifica') return viewPassword(user, admin, true);
     if (page === 'verifica') return viewVerify(user, admin, a, b);
     if (page === 'admin' && admin) return viewAdmin(user);
     const m = await api.myMembership();

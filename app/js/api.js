@@ -20,12 +20,18 @@ export class SupabaseApi {
   async session() {
     const { data } = await this.sb.auth.getSession();
     const u = data.session?.user;
-    return u ? { userId: u.id, email: u.email } : null;
+    return u ? { userId: u.id, email: u.email, hasPassword: !!u.user_metadata?.has_password } : null;
   }
   onAuth(cb) { this.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') cb(); }); }
   async sendLink(email) {
     const redirect = location.origin + location.pathname;
     unwrap(await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirect } }));
+  }
+  async signInPassword(email, password) {
+    unwrap(await this.sb.auth.signInWithPassword({ email, password }));
+  }
+  async setPassword(password) {
+    unwrap(await this.sb.auth.updateUser({ password, data: { has_password: true } }));
   }
   async verifyCode(email, token) {
     unwrap(await this.sb.auth.verifyOtp({ email, token, type: 'email' }));
@@ -128,10 +134,19 @@ export class DemoApi {
       member: { userId: 'u-member', email: 'clan@example.org' }, admin: { userId: 'u-admin', email: 'haris@example.org' },
       linkSent: null }[this.s.role] ?? null;
   }
-  async session() { return this.user; }
+  get userWithPw() {
+    const u = this.user;
+    return u && { ...u, hasPassword: this.s.role !== 'new' || !!this.s.hasPassword };
+  }
+  async session() { return this.userWithPw; }
   onAuth(cb) { this.listeners.push(cb); }
   async sendLink() { this.s.role = 'linkSent'; this.save(); }
   async verifyCode() { this.setRole('new'); }
+  async signInPassword(email, password) {
+    if (password !== 'socio1234') throw new Error('Invalid login credentials');
+    this.s.hasPassword = true; this.setRole('member');
+  }
+  async setPassword() { this.s.hasPassword = true; this.save(); }
   async signOut() { this.setRole('guest'); }
   async myMembership() { return this.s.members.find((m) => m.user_id === this.user?.userId) || null; }
   async isAdmin() { return this.s.role === 'admin'; }

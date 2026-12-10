@@ -175,3 +175,5 @@ html.introOn body{overflow:hidden}
 @keyframes scanLine{0%,100%{transform:translateY(-70px)}50%{transform:translateY(70px)}}
 .verify .btn{margin-top:8px}
 .codeInput{font-size:26px!important;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+.loginAlt{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line,#e6e1d6);font-size:14px;color:var(--muted);text-align:center;line-height:1.6}
+.loginAlt a{color:var(--green,#073f2b);font-weight:600}
