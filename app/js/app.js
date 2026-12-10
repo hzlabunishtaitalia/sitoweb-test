@@ -256,8 +256,10 @@ async function viewVerify(user, admin, card, token) {
 async function viewAdmin(user) {
   const [members, fees] = await Promise.all([api.listMembers(), api.listFees(state.feeYear)]);
   const pending = members.filter((m) => m.status === 'pending');
-  const tabs = ['scan', 'requests', 'members', 'fees', 'add'];
+  const tabs = ['scan', 'requests', 'members', 'fees', 'add', 'admins'];
+  const admins = state.adminTab === 'admins' ? await api.listAdmins() : [];
   const body = {
+    admins: () => adminAdmins(admins),
     requests: () => adminRequests(pending),
     members: () => adminMembers(members),
     fees: () => adminFees(members.filter((m) => m.status === 'active'), fees),
@@ -377,6 +379,17 @@ function adminAdd() {
       <button class="btn" type="submit">${esc(t('tab.add'))}</button></form>`;
 }
 
+function adminAdmins(admins) {
+  return `<p class="muted">${esc(t('admins.text'))}</p>
+    <ul class="list">${admins.map((a) => `<li class="item"><div><strong>${esc(a.email)}</strong>${a.is_me ? ` <span class="muted small">(${esc(t('admins.you'))})</span>` : ''}
+      <br><span class="muted small">${esc(t('admins.since'))} ${esc(formatDate(a.added_at))}</span></div>
+      ${admins.length > 1 ? `<button type="button" class="btn sm danger" data-unadmin="${esc(a.user_id)}" data-me="${a.is_me ? 1 : ''}" data-email="${esc(a.email)}">${esc(t('admins.remove'))}</button>` : ''}</li>`).join('')}</ul>
+    <form id="adminForm" class="form">
+      <label>${esc(t('admins.email'))}<input name="email" type="email" required autocomplete="off"></label>
+      <p class="msg err" hidden data-err></p>
+      <button class="btn" type="submit">${esc(t('admins.add'))}</button></form>`;
+}
+
 // conferma con finestra propria (al posto di confirm(), che alcuni browser bloccano)
 function ask(text, okLabel) {
   return new Promise((resolve) => {
@@ -456,6 +469,22 @@ function bindAdmin(members, fees) {
   });
   document.getElementById('feeYear')?.addEventListener('change', (e) => { state.feeYear = Number(e.target.value); reload(); });
   app.querySelectorAll('[data-fee]').forEach((b) => b.addEventListener('click', () => feeDialog(b, reload)));
+  document.getElementById('adminForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = e.target.email.value.trim();
+    const err = e.target.querySelector('[data-err]');
+    if (!isEmail(email)) { err.textContent = t('login.badEmail'); err.hidden = false; return; }
+    try {
+      const r = await api.addAdmin(email);
+      if (r === 'not_found') { err.textContent = t('admins.notFound'); err.hidden = false; return; }
+      state.flash = t(r === 'already' ? 'admins.already' : 'admins.done', { e: email }); reload();
+    } catch (x) { err.innerHTML = errorBox(x); err.hidden = false; }
+  });
+  app.querySelectorAll('[data-unadmin]').forEach((b) => b.addEventListener('click', async () => {
+    if (!(await ask(t('admins.confirm', { e: b.dataset.email }), t('admins.remove')))) return;
+    try { await api.removeAdmin(b.dataset.unadmin); if (b.dataset.me) { location.hash = '#/'; route(); } else reload(); }
+    catch (x) { b.insertAdjacentHTML('afterend', errorBox(x)); }
+  }));
   document.getElementById('addForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));

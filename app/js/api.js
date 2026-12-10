@@ -54,6 +54,9 @@ export class SupabaseApi {
       .eq('member_id', memberId).gte('period', `${year}-01-01`).lte('period', `${year}-12-01`));
   }
   // --- organizzatori ---
+  async listAdmins() { return unwrap(await this.sb.rpc('admin_list_admins')); }
+  async addAdmin(email) { return unwrap(await this.sb.rpc('admin_add_admin', { p_email: email })); }
+  async removeAdmin(userId) { unwrap(await this.sb.rpc('admin_remove_admin', { p_user: userId })); }
   async listMembers() { return unwrap(await this.sb.from('members').select('*').order('created_at')); }
   async listFees(year) {
     return unwrap(await this.sb.from('fee_payments').select('member_id,period,method')
@@ -160,6 +163,18 @@ export class DemoApi {
   async updateMine(id, fields) { Object.assign(this.s.members.find((m) => m.id === id), fields); this.save(); }
   async myFees(memberId, year) { return this.s.fees.filter((f) => f.member_id === memberId && f.period.startsWith(year + '-')); }
   async listMembers() { return structuredClone(this.s.members); }
+  get admins() { return (this.s.admins ||= [{ user_id: 'u-admin', email: 'haris@example.org', added_at: '2026-12-09T20:00:00Z' }]); }
+  async listAdmins() { return this.admins.map((a) => ({ ...a, is_me: a.user_id === this.user?.userId })); }
+  async addAdmin(email) {
+    const known = { 'clan@example.org': 'u-member', 'nov@example.org': 'u-new' }[email.toLowerCase()];
+    if (!known) return 'not_found';
+    if (this.admins.some((a) => a.user_id === known)) return 'already';
+    this.admins.push({ user_id: known, email: email.toLowerCase(), added_at: new Date().toISOString() }); this.save(); return 'ok';
+  }
+  async removeAdmin(userId) {
+    if (this.admins.length <= 1) throw new Error('last_admin');
+    this.s.admins = this.admins.filter((a) => a.user_id !== userId); this.save();
+  }
   async listFees(year) { return this.s.fees.filter((f) => f.period.startsWith(year + '-')); }
   async setStatus(id, status) {
     const m = this.s.members.find((x) => x.id === id);
